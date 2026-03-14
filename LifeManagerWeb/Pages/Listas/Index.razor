@@ -1,0 +1,70 @@
+@page "/listas"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+@inject NavigationManager Navigation
+
+<MudText Typo="Typo.h3" Class="mb-8 font-weight-bold" Style="color: #FF6F00;">Mis Listas</MudText>
+
+@if (_lists == null)
+{
+    <div class="d-flex justify-center pa-12">
+        <MudProgressCircular Color="Color.Warning" Indeterminate="true" Size="Size.Large" />
+    </div>
+}
+else if (!_lists.Any())
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Style="background-color: #FF6F00;" Class="rounded-card">
+        No tienes ninguna lista creada. <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/listas/manage">¡Crea tu primera lista aquí!</MudButton>
+    </MudAlert>
+}
+else
+{
+    <MudGrid>
+        @foreach (var list in _lists)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="8" Class="rounded-card mb-6 hover-card cursor-pointer" @onclick="@(() => Navigation.NavigateTo($"/listas/detalle/{list.Id}"))">
+                    <div class="pa-4 d-flex align-center" style="background: linear-gradient(90deg, #FF6F00 0%, #FFA000 100%); color: white; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                        <MudIcon Icon="@Icons.Material.Filled.List" Class="mr-2" />
+                        <MudText Typo="Typo.h6" Class="font-weight-bold">@list.Name</MudText>
+                        <MudSpacer />
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Text" Style="color: white;">@list.Items.Count items</MudChip>
+                    </div>
+                    
+                    <MudCardContent>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">
+                            @(list.Items.Count(i => i.IsCompleted)) de @list.Items.Count completados
+                        </MudText>
+                        <MudProgressLinear Color="Color.Success" Value="@CalculateProgress(list)" Class="mt-2" />
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+<style>
+    .hover-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .hover-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 24px rgba(255, 111, 0, 0.12) !important;
+    }
+</style>
+
+@code {
+    private List<UserList> _lists = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _lists = await DataService.GetUserListsAsync();
+    }
+
+    private double CalculateProgress(UserList list)
+    {
+        if (!list.Items.Any()) return 0;
+        return (double)list.Items.Count(i => i.IsCompleted) / list.Items.Count * 100;
+    }
+}

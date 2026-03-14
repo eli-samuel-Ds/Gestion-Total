@@ -1,0 +1,48 @@
+@inject NavigationManager Navigation
+
+<MudNavMenu>
+    @if (IsRoot)
+    {
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Inicio</MudNavLink>
+        <MudDivider Class="my-2" />
+        <MudText Typo="Typo.body2" Class="px-4 py-2 mud-text-secondary">Selecciona un módulo en la pantalla principal</MudText>
+    }
+    else if (IsVida)
+    {
+        <MudNavLink Href="/" Icon="@Icons.Material.Filled.ArrowBack" Class="mb-4" Style="background-color: rgba(98, 0, 238, 0.1); color: #6200EE; font-weight: bold;">Menú Principal</MudNavLink>
+        
+        <MudText Typo="Typo.overline" Class="px-4 mud-text-secondary">MODULO VIDA</MudText>
+        <MudNavLink Href="/vida/dashboard" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+        <MudNavLink Href="/vida/check" Icon="@Icons.Material.Filled.PlaylistAddCheck">Checkeo Diario</MudNavLink>
+        <MudNavLink Href="/vida/manage" Icon="@Icons.Material.Filled.Settings">Gestionar Tareas</MudNavLink>
+    }
+    else if (IsListas)
+    {
+        <MudNavLink Href="/" Icon="@Icons.Material.Filled.ArrowBack" Class="mb-4" Style="background-color: rgba(255, 111, 0, 0.1); color: #FF6F00; font-weight: bold;">Menú Principal</MudNavLink>
+        
+        <MudText Typo="Typo.overline" Class="px-4 mud-text-secondary">MODULO LISTAS</MudText>
+        <MudNavLink Href="/listas" Icon="@Icons.Material.Filled.FormatListBulleted">Mis Listas</MudNavLink>
+        <MudNavLink Href="/listas/manage" Icon="@Icons.Material.Filled.EditNote">Gestionar Listas</MudNavLink>
+    }
+</MudNavMenu>
+
+@code {
+    private bool IsVida => Navigation.Uri.Contains("/vida", StringComparison.OrdinalIgnoreCase);
+    private bool IsListas => Navigation.Uri.Contains("/listas", StringComparison.OrdinalIgnoreCase);
+    private bool IsRoot => !IsVida && !IsListas;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += HandleLocationChanged;
+    }
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
+    }
+}

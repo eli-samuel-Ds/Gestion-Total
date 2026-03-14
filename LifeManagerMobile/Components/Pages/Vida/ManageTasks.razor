@@ -1,0 +1,120 @@
+@page "/vida/manage"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudText Typo="Typo.h3" Class="mb-8 font-weight-bold" Style="color: var(--mud-palette-primary);">Gestionar Hábitos</MudText>
+
+<MudPaper Class="pa-6 mb-8 rounded-card" Elevation="4">
+    <MudText Typo="Typo.h6" Class="mb-4">Agregar Nuevo Hábito Diario</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="9">
+            <MudTextField @bind-Value="_newTaskName" Label="Nombre de la tarea/hábito" Variant="Variant.Outlined" OnKeyDown="@HandleKeyDown" />
+        </MudItem>
+        <MudItem xs="12" sm="3" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="AddTask" Style="height: 56px;" StartIcon="@Icons.Material.Filled.Add">Agregar</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudText Typo="Typo.h5" Class="mb-4 font-weight-bold">Mis Hábitos Activos</MudText>
+<MudText Typo="Typo.body2" Class="mb-6 mud-text-secondary">Haz clic en un hábito para editarlo o eliminarlo.</MudText>
+
+<MudGrid>
+    @if (_tasks == null)
+    {
+        <MudItem xs="12" Class="d-flex justify-center">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+        </MudItem>
+    }
+    else if (!_tasks.Any())
+    {
+        <MudItem xs="12">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Class="rounded-card">No has agregado hábitos aún. ¡Comienza uno hoy!</MudAlert>
+        </MudItem>
+    }
+    else
+    {
+        @foreach (var task in _tasks)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="4" Class="rounded-card hover-card cursor-pointer" @onclick="@(() => OpenEditDialog(task))">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <MudText Typo="Typo.h6">@task.Name</MudText>
+                            <MudText Typo="Typo.caption">Creado el @task.CreatedAt.ToShortDateString()</MudText>
+                        </CardHeaderContent>
+                        <CardHeaderActions>
+                            <MudIcon Icon="@Icons.Material.Filled.Edit" Color="Color.Default" Size="Size.Small" Class="mt-2 mr-2" />
+                        </CardHeaderActions>
+                    </MudCardHeader>
+                </MudCard>
+            </MudItem>
+        }
+    }
+</MudGrid>
+
+<style>
+    .hover-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .hover-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important;
+        background-color: rgba(98, 0, 238, 0.02);
+    }
+</style>
+
+@code {
+    private string _newTaskName = "";
+    private List<TaskItem> _tasks = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tasks = await DataService.GetTasksAsync();
+    }
+
+    private async Task AddTask()
+    {
+        if (string.IsNullOrWhiteSpace(_newTaskName)) return;
+
+        var task = new TaskItem { Name = _newTaskName };
+        _tasks.Add(task);
+        await DataService.SaveTasksAsync(_tasks);
+        _newTaskName = "";
+        Snackbar.Add("¡Nuevo hábito registrado!", Severity.Success);
+    }
+
+    private async Task OpenEditDialog(TaskItem task)
+    {
+        var parameters = new DialogParameters<EditTaskDialog> { { x => x.TaskName, task.Name } };
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        
+        var dialog = await DialogService.ShowAsync<EditTaskDialog>("Editar Hábito", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            if (result.Data?.ToString() == "DELETE_TASK")
+            {
+                await DataService.DeleteTaskAndCleanupRecordsAsync(task.Id);
+                _tasks = await DataService.GetTasksAsync();
+                Snackbar.Add("Hábito eliminado y registros actualizados", Severity.Info);
+            }
+            else
+            {
+                task.Name = result.Data?.ToString() ?? task.Name;
+                await DataService.SaveTasksAsync(_tasks);
+                Snackbar.Add("Hábito actualizado", Severity.Success);
+            }
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await AddTask();
+    }
+}

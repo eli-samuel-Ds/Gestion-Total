@@ -1,0 +1,131 @@
+@page "/listas/detalle/{ListId:guid}"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+@if (_currentList == null)
+{
+    <div class="d-flex justify-center pa-12">
+        <MudProgressCircular Color="Color.Warning" Indeterminate="true" Size="Size.Large" />
+    </div>
+}
+else
+{
+    <div class="d-flex align-center mb-6">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => Navigation.NavigateTo("/listas"))" Class="mr-4" />
+        <MudText Typo="Typo.h3" Class="font-weight-bold" Style="color: #FF6F00;">@_currentList.Name</MudText>
+    </div>
+
+    <MudPaper Class="pa-6 mb-8 rounded-card" Elevation="4">
+        <MudText Typo="Typo.h6" Class="mb-4">Agregar Nuevo Ítem</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="9">
+                <MudTextField @bind-Value="_newItemName" Label="Nombre del ítem" Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="@HandleKeyDown" />
+            </MudItem>
+            <MudItem xs="12" sm="3" Class="d-flex align-center">
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth="true" OnClick="AddItem" StartIcon="@Icons.Material.Filled.Add">Añadir</MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudCard Elevation="8" Class="rounded-card mb-6">
+                <div class="pa-4 d-flex align-center" style="background-color: #FF6F00; color: white; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                    <MudIcon Icon="@Icons.Material.Filled.PendingActions" Class="mr-2" />
+                    <MudText Typo="Typo.h6">PENDIENTES</MudText>
+                    <MudSpacer />
+                    <MudChip T="string" Color="Color.Info" Size="Size.Small">@_currentList.Items.Count(i => !i.IsCompleted)</MudChip>
+                </div>
+                <MudCardContent>
+                    <MudList T="string">
+                        @foreach (var item in _currentList.Items.Where(i => !i.IsCompleted))
+                        {
+                            <MudListItem T="string" Class="pa-2 mb-1 rounded-card border-dashed">
+                                <div class="d-flex align-center">
+                                    <MudCheckBox T="bool" @bind-Value="@item.IsCompleted" @bind-Value:after="SaveState" Color="Color.Warning" Label="@item.Name" />
+                                    <MudSpacer />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Color="Color.Error" OnClick="@(() => RemoveItem(item))" />
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudCard Elevation="8" Class="rounded-card mb-6">
+                <div class="pa-4 d-flex align-center" style="background-color: #4CAF50; color: white; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="mr-2" />
+                    <MudText Typo="Typo.h6">COMPLETADOS</MudText>
+                    <MudSpacer />
+                    <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Text">@_currentList.Items.Count(i => i.IsCompleted)</MudChip>
+                </div>
+                <MudCardContent>
+                    <MudList T="string">
+                        @foreach (var item in _currentList.Items.Where(i => i.IsCompleted))
+                        {
+                            <MudListItem T="string" Class="pa-2 mb-1 rounded-card" Style="background-color: rgba(76, 175, 80, 0.05); text-decoration: line-through;">
+                                <div class="d-flex align-center">
+                                    <MudCheckBox T="bool" @bind-Value="@item.IsCompleted" @bind-Value:after="SaveState" Color="Color.Success" Label="@item.Name" />
+                                    <MudSpacer />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" Color="Color.Error" OnClick="@(() => RemoveItem(item))" />
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+}
+
+<style>
+    .border-dashed {
+        border: 1px dashed rgba(0,0,0,0.1);
+    }
+</style>
+
+@code {
+    [Parameter] public Guid ListId { get; set; }
+    private List<UserList> _allLists = new();
+    private UserList? _currentList;
+    private string _newItemName = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _allLists = await DataService.GetUserListsAsync();
+        _currentList = _allLists.FirstOrDefault(l => l.Id == ListId);
+    }
+
+    private async Task AddItem()
+    {
+        if (string.IsNullOrWhiteSpace(_newItemName) || _currentList == null) return;
+        _currentList.Items.Add(new ListItem { Name = _newItemName, ListId = _currentList.Id });
+        _newItemName = "";
+        await SaveState();
+        Snackbar.Add("Ítem añadido", Severity.Info);
+    }
+
+    private async Task RemoveItem(ListItem item)
+    {
+        if (_currentList == null) return;
+        _currentList.Items.Remove(item);
+        await SaveState();
+        Snackbar.Add("Ítem eliminado", Severity.Error);
+    }
+
+    private async Task SaveState()
+    {
+        await DataService.SaveUserListsAsync(_allLists);
+        StateHasChanged();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await AddItem();
+    }
+}

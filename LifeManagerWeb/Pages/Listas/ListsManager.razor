@@ -1,0 +1,110 @@
+@page "/listas/manage"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<MudText Typo="Typo.h3" Class="mb-8 font-weight-bold" Style="color: #FF6F00;">Gestionar Listas</MudText>
+
+<MudPaper Class="pa-6 mb-8 rounded-card" Elevation="4">
+    <MudText Typo="Typo.h6" Class="mb-4">Crear Nueva Lista</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="9">
+            <MudTextField @bind-Value="_newListName" Label="Nombre de la lista (ej: Compras, Viaje, Pendientes)" Variant="Variant.Outlined" OnKeyDown="@HandleKeyDown" />
+        </MudItem>
+        <MudItem xs="12" sm="3" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth="true" OnClick="CreateList" Style="height: 56px;" StartIcon="@Icons.Material.Filled.Add">Crear</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudText Typo="Typo.h5" Class="mb-4 font-weight-bold">Tus Listas</MudText>
+<MudText Typo="Typo.body2" Class="mb-6 mud-text-secondary">Haz clic en una lista para gestionar sus ítems.</MudText>
+
+<MudGrid>
+    @if (_lists == null)
+    {
+        <MudItem xs="12" Class="d-flex justify-center">
+            <MudProgressCircular Color="Color.Warning" Indeterminate="true" />
+        </MudItem>
+    }
+    else if (!_lists.Any())
+    {
+        <MudItem xs="12">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Filled" Style="background-color: #FF6F00;" Class="rounded-card">No tienes listas aún.</MudAlert>
+        </MudItem>
+    }
+    else
+    {
+        @foreach (var list in _lists)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="4" Class="rounded-card mb-4 hover-card cursor-pointer" @onclick="@(() => GoToDetail(list.Id))">
+                    <MudCardHeader>
+                        <CardHeaderContent>
+                            <div class="d-flex align-center">
+                                <MudIcon Icon="@Icons.Material.Filled.List" Class="mr-2" Color="Color.Warning" />
+                                <MudText Typo="Typo.h6">@list.Name</MudText>
+                            </div>
+                        </CardHeaderContent>
+                        <CardHeaderActions>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@((e) => DeleteList(list))" StopClickPropagation="true" />
+                        </CardHeaderActions>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">@list.Items.Count ítems registrados</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    }
+</MudGrid>
+
+<style>
+    .hover-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .hover-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 16px rgba(255, 111, 0, 0.1) !important;
+        background-color: rgba(255, 111, 0, 0.02);
+    }
+</style>
+
+@code {
+    private string _newListName = "";
+    private List<UserList> _lists = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _lists = await DataService.GetUserListsAsync();
+    }
+
+    private async Task CreateList()
+    {
+        if (string.IsNullOrWhiteSpace(_newListName)) return;
+        var list = new UserList { Name = _newListName };
+        _lists.Add(list);
+        await DataService.SaveUserListsAsync(_lists);
+        _newListName = "";
+        Snackbar.Add("Lista creada", Severity.Success);
+    }
+
+    private async Task DeleteList(UserList list)
+    {
+        _lists.Remove(list);
+        await DataService.SaveUserListsAsync(_lists);
+        Snackbar.Add("Lista eliminada", Severity.Error);
+    }
+
+    private void GoToDetail(Guid id)
+    {
+        Navigation.NavigateTo($"/listas/detalle/{id}");
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await CreateList();
+    }
+}

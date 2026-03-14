@@ -1,0 +1,68 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="AppTheme" />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="4" Color="Color.Primary" Dense="false">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        <MudText Typo="Typo.h5" Class="ml-3 font-weight-bold">Life & List Manager</MudText>
+        <MudSpacer />
+        <MudAvatar Color="Color.Secondary" Variant="Variant.Filled">LM</MudAvatar>
+    </MudAppBar>
+    <MudDrawer @bind-Open="_drawerOpen" Elevation="2" ClipMode="DrawerClipMode.Always" Variant="DrawerVariant.Responsive">
+        <NavMenu />
+    </MudDrawer>
+    <MudMainContent Class="mud-background-gray">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="my-6 pt-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+<style>
+    .mud-background-gray {
+        background-color: #f8f9fa;
+    }
+    .rounded-card {
+        border-radius: 16px !important;
+    }
+    .gradient-header {
+        background: linear-gradient(90deg, var(--mud-palette-primary) 0%, var(--mud-palette-secondary) 100%);
+        color: white;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+    }
+</style>
+
+@code {
+    bool _drawerOpen = true;
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    MudTheme AppTheme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#6200EE", // Deep Purple
+            Secondary = "#03DAC6", // Teal
+            AppbarBackground = "#6200EE",
+            Background = "#f8f9fa",
+            Surface = "#ffffff",
+            DrawerBackground = "#ffffff",
+            ActionDefault = "#757575",
+            Success = "#4CAF50",
+            Info = "#2196F3",
+            Warning = "#FFC107",
+            Error = "#F44336"
+        },
+        LayoutProperties = new LayoutProperties()
+        {
+            DefaultBorderRadius = "12px"
+        }
+    };
+}

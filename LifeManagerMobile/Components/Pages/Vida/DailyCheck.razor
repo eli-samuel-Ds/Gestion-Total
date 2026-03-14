@@ -1,0 +1,145 @@
+@page "/vida/check"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h4" Class="mb-4 font-weight-bold" Style="color: var(--mud-palette-primary);">Checkeo Diario</MudText>
+<MudText Typo="Typo.subtitle1" Class="mb-6" Color="Color.Secondary">@DateTime.Now.ToString("dddd, dd 'de' MMMM")</MudText>
+
+<div class="mobile-check-container">
+    @if (_tasks == null)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+        </div>
+    }
+    else if (!_tasks.Any())
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="rounded-card pa-4">
+            <MudText>No tienes hábitos configurados.</MudText>
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/vida/manage">Ir a Gestionar Hábitos</MudButton>
+        </MudAlert>
+    }
+    else
+    {
+        <div class="task-list">
+            @foreach (var task in _tasks)
+            {
+                <div class="task-card @(_alreadyDone[task.Id] ? "done" : "")" @onclick="@(() => OnItemClick(task.Id))">
+                    <div class="d-flex align-center w-100">
+                        <MudCheckBox T="bool" 
+                                    Value="@_checkedStates[task.Id]" 
+                                    ValueChanged="@((bool val) => OnCheckedChanged(task.Id, val))"
+                                    Color="Color.Success" 
+                                    Disabled="@_alreadyDone[task.Id]"
+                                    StopClickPropagation="true" />
+                        <MudText Typo="Typo.body1" Class="ml-2 flex-grow-1">@task.Name</MudText>
+                        @if (_alreadyDone[task.Id])
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        
+        <MudButton Variant="Variant.Filled" 
+                   Color="Color.Primary" 
+                   FullWidth="true" 
+                   Class="mt-8 py-4 rounded-card mobile-action-btn" 
+                   OnClick="SaveProgress" 
+                   StartIcon="@Icons.Material.Filled.Save">
+            Guardar Progreso
+        </MudButton>
+    }
+</div>
+
+<style>
+    .mobile-check-container {
+        padding-bottom: 40px;
+    }
+    .task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .task-card {
+        background-color: white;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(0,0,0,0.08);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        cursor: pointer;
+        transition: transform 0.1s, background-color 0.2s;
+        min-height: 64px;
+        display: flex;
+        align-items: center;
+    }
+    .task-card:active {
+        transform: scale(0.98);
+        background-color: #f0f0f0;
+    }
+    .task-card.done {
+        background-color: rgba(76, 175, 80, 0.05);
+        border-color: rgba(76, 175, 80, 0.2);
+    }
+    .mobile-action-btn {
+        font-weight: bold;
+        letter-spacing: 1px;
+        box-shadow: 0 4px 12px rgba(98, 0, 238, 0.3);
+    }
+</style>
+
+@code {
+    private List<TaskItem> _tasks = new();
+    private Dictionary<Guid, bool> _checkedStates = new();
+    private Dictionary<Guid, bool> _alreadyDone = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tasks = await DataService.GetTasksAsync();
+        var records = await DataService.GetRecordsAsync();
+        var todayRecord = records.FirstOrDefault(r => r.Date.Date == DateTime.Now.Date);
+
+        foreach (var task in _tasks)
+        {
+            var doneToday = todayRecord?.CompletedTaskIds.Contains(task.Id) ?? false;
+            _checkedStates[task.Id] = doneToday;
+            _alreadyDone[task.Id] = doneToday;
+        }
+    }
+
+    private void OnItemClick(Guid id)
+    {
+        if (!_alreadyDone[id])
+        {
+            _checkedStates[id] = !_checkedStates[id];
+            StateHasChanged();
+        }
+    }
+
+    private void OnCheckedChanged(Guid id, bool val)
+    {
+        _checkedStates[id] = val;
+    }
+
+    private async Task SaveProgress()
+    {
+        var completedIds = _checkedStates.Where(kvp => kvp.Value).Select(kvp => kvp.Key).ToList();
+        var record = new DailyRecord
+        {
+            Date = DateTime.Now,
+            CompletedTaskIds = completedIds
+        };
+
+        await DataService.SaveRecordAsync(record);
+        
+        foreach(var id in completedIds) {
+            _alreadyDone[id] = true;
+        }
+        
+        Snackbar.Add("¡Progreso guardado!", Severity.Success);
+        StateHasChanged();
+    }
+}

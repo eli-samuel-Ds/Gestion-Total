@@ -1,0 +1,14 @@
+# .NET (C#, F#, VB)
+[Bb]in/
+[Oo]bj/
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+# .NET MAUI
+# (Add specific MAUI patterns if needed)
+# Miscellaneous
+.DS_Store
+Thumbs.db

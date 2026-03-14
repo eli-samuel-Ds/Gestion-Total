@@ -1,0 +1,30 @@
+@using LifeManager.Models
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Edit" Class="mr-3 mb-n1"/>
+            Editar Hábito
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="TaskName" Label="Nombre del Hábito" Variant="Variant.Outlined" FullWidth="true" Class="mt-4" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Delete" StartIcon="@Icons.Material.Filled.Delete" Class="mr-auto">Eliminar</MudButton>
+        <MudButton OnClick="Cancel">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Guardar Cambios</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] 
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string TaskName { get; set; } = "";
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(TaskName));
+    private void Cancel() => MudDialog.Cancel();
+    private void Delete() => MudDialog.Close(DialogResult.Ok("DELETE_TASK"));
+}

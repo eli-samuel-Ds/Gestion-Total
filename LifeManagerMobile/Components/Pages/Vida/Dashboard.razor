@@ -1,0 +1,166 @@
+@page "/vida/dashboard"
+@using LifeManager.Models
+@using LifeManager.Services
+@inject DataService DataService
+
+<MudText Typo="Typo.h3" Class="mb-8 font-weight-bold" Style="color: var(--mud-palette-primary);">Dashboard de Vida</MudText>
+
+<MudGrid Spacing="6">
+    @* Análisis Semanal *@
+    <MudItem xs="12" md="8">
+        <MudCard Elevation="8" Class="rounded-card">
+            <div class="gradient-header pa-4 d-flex align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Timeline" Class="mr-2" />
+                <MudText Typo="Typo.h6">Tendencia Semanal</MudText>
+                <MudSpacer />
+                <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Inherit" OnClick="ToggleWeeklyChart" />
+            </div>
+            <MudCardContent Style="height: 380px;" Class="d-flex flex-column align-center justify-center">
+                @if (_showWeeklyBar)
+                {
+                    <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_weeklySeries" XAxisLabels="@_weeklyLabels" Width="100%" Height="300px" />
+                }
+                else
+                {
+                    <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_weeklySeries" XAxisLabels="@_weeklyLabels" Width="100%" Height="300px" />
+                }
+                
+                <div class="mt-4 d-flex flex-wrap justify-center gap-2">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary w-100 text-center mb-1">HÁBITOS ANALIZADOS ESTA SEMANA:</MudText>
+                    @foreach (var label in _weeklyHabitLabels)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@label</MudChip>
+                    }
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    @* Calendario *@
+    <MudItem xs="12" md="4">
+        <MudCard Elevation="8" Class="rounded-card" Style="height: 100%;">
+            <div class="gradient-header pa-4 d-flex align-center" style="background: linear-gradient(90deg, #43A047 0%, #66BB6A 100%);">
+                <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Class="mr-2" />
+                <MudText Typo="Typo.h6">Calendario</MudText>
+            </div>
+            <MudCardContent>
+                <MudDatePicker PickerVariant="PickerVariant.Static" Date="@DateTime.Today" IsDateDisabledFunc="@(date => !IsTaskDay(date))" Color="Color.Success" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    @* Análisis Histórico *@
+    <MudItem xs="12">
+        <MudCard Elevation="8" Class="rounded-card">
+            <div class="gradient-header pa-4 d-flex align-center" style="background: linear-gradient(90deg, #FF6F00 0%, #FFA000 100%);">
+                <MudIcon Icon="@Icons.Material.Filled.Leaderboard" Class="mr-2" />
+                <MudText Typo="Typo.h6">Hábitos Más Constantes (Total Histórico)</MudText>
+                <MudSpacer />
+                <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Inherit" OnClick="ToggleHistoryChart" />
+            </div>
+            <MudCardContent Style="height: 400px;" Class="d-flex flex-column align-center justify-center">
+                @if (_showHistoryBar)
+                {
+                    <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="@_historySeries" XAxisLabels="@_historyLabels" Width="100%" Height="320px" />
+                }
+                else
+                {
+                    <MudChart T="double" ChartType="ChartType.Line" ChartSeries="@_historySeries" XAxisLabels="@_historyLabels" Width="100%" Height="320px" />
+                }
+
+                <div class="mt-4 d-flex flex-wrap justify-center gap-2">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary w-100 text-center mb-1">TODOS LOS HÁBITOS REGISTRADOS:</MudText>
+                    @foreach (var label in _historyHabitLabels)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text">@label</MudChip>
+                    }
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private List<DailyRecord> _records = new();
+    private List<TaskItem> _tasks = new();
+    
+    // Weekly Data
+    private bool _showWeeklyBar = true;
+    private List<ChartSeries<double>> _weeklySeries = new();
+    private string[] _weeklyLabels = new string[7];
+    private List<string> _weeklyHabitLabels = new();
+
+    // History Data
+    private bool _showHistoryBar = true;
+    private List<ChartSeries<double>> _historySeries = new();
+    private string[] _historyLabels = Array.Empty<string>();
+    private List<string> _historyHabitLabels = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _records = await DataService.GetRecordsAsync();
+        _tasks = await DataService.GetTasksAsync();
+        
+        CalculateWeeklyStats();
+        CalculateHistoryStats();
+    }
+
+    private void ToggleWeeklyChart() => _showWeeklyBar = !_showWeeklyBar;
+    private void ToggleHistoryChart() => _showHistoryBar = !_showHistoryBar;
+
+    private bool IsTaskDay(DateTime date)
+    {
+        return _records.Any(r => r.Date.Date == date.Date && r.CompletedTaskIds.Any());
+    }
+
+    private void CalculateWeeklyStats()
+    {
+        var last7Days = Enumerable.Range(0, 7)
+            .Select(i => DateTime.Today.AddDays(-i))
+            .Reverse()
+            .ToList();
+
+        _weeklyLabels = last7Days.Select(d => d.ToString("ddd")).ToArray();
+        
+        var data = last7Days.Select(d => 
+            (double)(_records.FirstOrDefault(r => r.Date.Date == d.Date)?.CompletedTaskIds.Count ?? 0)
+        ).ToArray();
+
+        _weeklySeries = new List<ChartSeries<double>>
+        {
+            new ChartSeries<double> { Name = "Hábitos Cumplidos", Data = data }
+        };
+
+        // Get names of tasks that have records this week
+        var thisWeekTaskIds = _records
+            .Where(r => r.Date >= DateTime.Today.AddDays(-7))
+            .SelectMany(r => r.CompletedTaskIds)
+            .Distinct();
+
+        _weeklyHabitLabels = _tasks
+            .Where(t => thisWeekTaskIds.Contains(t.Id))
+            .Select(t => t.Name)
+            .ToList();
+            
+        if (!_weeklyHabitLabels.Any() && _tasks.Any())
+        {
+            _weeklyHabitLabels = _tasks.Select(t => t.Name).ToList();
+        }
+    }
+
+    private void CalculateHistoryStats()
+    {
+        var taskStats = _tasks.Select(t => new {
+            Name = t.Name,
+            Count = (double)_records.Count(r => r.CompletedTaskIds.Contains(t.Id))
+        }).OrderByDescending(x => x.Count).Take(10).ToList();
+
+        _historyLabels = taskStats.Select(x => x.Name).ToArray();
+        _historySeries = new List<ChartSeries<double>>
+        {
+            new ChartSeries<double> { Name = "Días Completados", Data = taskStats.Select(x => x.Count).ToArray() }
+        };
+
+        _historyHabitLabels = taskStats.Select(x => x.Name).ToList();
+    }
+}

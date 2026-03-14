@@ -1,0 +1,57 @@
+@page "/"
+@using MudBlazor
+
+<MudText Typo="Typo.h3" Align="Align.Center" Class="mb-8 font-weight-bold" Style="color: var(--mud-palette-primary);">Hola, ¿Qué haremos hoy?</MudText>
+
+<MudGrid Justify="Justify.Center" Spacing="4">
+    <MudItem xs="12" sm="6" md="4">
+        <div @onclick="@(() => Navigation.NavigateTo("/vida/dashboard"))" class="cursor-pointer">
+            <MudCard Elevation="8" Class="rounded-card hover-card">
+                <div class="gradient-header pa-4 d-flex align-center justify-center" style="height: 120px;">
+                    <MudIcon Icon="@Icons.Material.Filled.SelfImprovement" Size="Size.Large" Color="Color.Inherit" />
+                </div>
+                <MudCardContent>
+                    <MudText Typo="Typo.h5" Align="Align.Center" Class="font-weight-bold">Vida</MudText>
+                    <MudText Typo="Typo.body1" Align="Align.Center" Color="Color.Secondary">Gestión de hábitos, progreso y salud diaria.</MudText>
+                </MudCardContent>
+                <MudCardActions Class="justify-center">
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Entrar</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </div>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="4">
+        <div @onclick="@(() => Navigation.NavigateTo("/listas"))" class="cursor-pointer">
+            <MudCard Elevation="8" Class="rounded-card hover-card">
+                <div class="gradient-header pa-4 d-flex align-center justify-center" style="height: 120px; background: linear-gradient(90deg, #FF6F00 0%, #FFB300 100%);">
+                    <MudIcon Icon="@Icons.Material.Filled.ListAlt" Size="Size.Large" Color="Color.Inherit" />
+                </div>
+                <MudCardContent>
+                    <MudText Typo="Typo.h5" Align="Align.Center" Class="font-weight-bold">Listas</MudText>
+                    <MudText Typo="Typo.body1" Align="Align.Center" Color="Color.Secondary">Organiza tus compras, tareas de trabajo y más.</MudText>
+                </MudCardContent>
+                <MudCardActions Class="justify-center">
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward">Entrar</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </div>
+    </MudItem>
+</MudGrid>
+
+<style>
+    .hover-card {
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    }
+    .hover-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 24px rgba(0,0,0,0.12) !important;
+    }
+    .cursor-pointer {
+        cursor: pointer;
+    }
+</style>
+
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+}
